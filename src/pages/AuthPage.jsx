@@ -16,6 +16,8 @@ export function AuthPage({ mode = 'login' }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [showResend, setShowResend] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
 
@@ -71,7 +73,8 @@ export function AuthPage({ mode = 'login' }) {
           addToast('Account created');
           navigate('/', { replace: true });
         } else {
-          setInfo('Account created! Please confirm your email address, then sign in.');
+          setShowResend(true);
+          setInfo('Account created! We sent a verification email — click the link inside to verify and sign in automatically.');
         }
       } else {
         await authService.signIn({ email, password });
@@ -79,7 +82,11 @@ export function AuthPage({ mode = 'login' }) {
         navigate('/', { replace: true });
       }
     } catch (err) {
-      setError(getFriendlyError(err));
+      const msg = getFriendlyError(err);
+      setError(msg);
+      if (/confirm your email/i.test(msg)) {
+        setShowResend(true);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -164,6 +171,30 @@ export function AuthPage({ mode = 'login' }) {
           >
             {info}
           </div>
+        )}
+
+        {showResend && email.trim() && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            style={{ width: '100%', marginBottom: 14 }}
+            disabled={resending}
+            onClick={async () => {
+              setResending(true);
+              setError('');
+              try {
+                await authService.resendConfirmationEmail(email);
+                setInfo('Verification email resent. Check your inbox (and spam folder).');
+                addToast('Verification email sent');
+              } catch (err) {
+                setError(getFriendlyError(err));
+              } finally {
+                setResending(false);
+              }
+            }}
+          >
+            {resending ? 'Sending...' : 'Resend verification email'}
+          </button>
         )}
 
         <form onSubmit={handleSubmit} noValidate>

@@ -6,11 +6,24 @@ export async function signUp({ fullName, email, password }) {
     email: email.trim(),
     password,
     options: {
+      emailRedirectTo: `${window.location.origin}/`,
       data: { full_name: fullName.trim() }
     }
   });
   if (error) throw error;
   return data;
+}
+
+export async function resendConfirmationEmail(email) {
+  const supabase = assertSupabase();
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email: email.trim(),
+    options: {
+      emailRedirectTo: `${window.location.origin}/`
+    }
+  });
+  if (error) throw error;
 }
 
 export async function signIn({ email, password }) {
