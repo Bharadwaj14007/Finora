@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useFinanceStore } from '../store/useFinanceStore.js';
 import * as authService from '../services/authService.js';
@@ -20,6 +20,13 @@ export function AuthPage({ mode = 'login' }) {
   const [showResend, setShowResend] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+
+  // Clear stale error/info messages when switching between login, register, and forgot routes
+  useEffect(() => {
+    setError('');
+    setInfo('');
+    setShowResend(false);
+  }, [mode]);
 
   if (!authLoading && user && mode !== 'forgot') {
     return <Navigate to="/" replace />;
@@ -104,14 +111,14 @@ export function AuthPage({ mode = 'login' }) {
       }}
     >
       <div className="card" style={{ width: '100%', maxWidth: 420, padding: 28 }}>
-        <div className="brand" style={{ justifyContent: 'center', marginBottom: 22 }}>
+        <Link to="/" className="brand" style={{ justifyContent: 'center', marginBottom: 22 }}>
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <rect x="2" y="2" width="20" height="20" rx="6" fill="#5B8CF0" />
             <path d="M22 8V16C22 19.3137 19.3137 22 16 22H8L22 8Z" fill="#8B6CF0" />
             <circle cx="17" cy="17" r="2.2" fill="#080F1E" />
           </svg>
           <span className="brand-wordmark" style={{ fontSize: 24 }}>finora</span>
-        </div>
+        </Link>
 
         <h1 style={{ fontSize: 18, fontWeight: 600, textAlign: 'center', marginBottom: 6 }}>
           {mode === 'login'

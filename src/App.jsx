@@ -6,6 +6,7 @@ import { ProtectedRoute } from './components/ProtectedRoute.jsx';
 import { ToastContainer } from './components/ToastContainer.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
+import { LandingPage } from './pages/LandingPage.jsx';
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx').then((m) => ({ default: m.DashboardPage })));
 const TransactionsPage = lazy(() => import('./pages/TransactionsPage.jsx').then((m) => ({ default: m.TransactionsPage })));
@@ -24,9 +25,37 @@ function PageFallback() {
   );
 }
 
+function RootGate() {
+  const user = useFinanceStore((s) => s.user);
+  const authLoading = useFinanceStore((s) => s.authLoading);
+
+  if (authLoading) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'var(--bg-main)',
+          color: 'var(--text-secondary)',
+          fontSize: 14
+        }}
+      >
+        Loading Finora...
+      </div>
+    );
+  }
+
+  if (!user) return <LandingPage />;
+
+  return <Layout />;
+}
+
 export default function App() {
   const initializeAuth = useFinanceStore((s) => s.initializeAuth);
   const theme = useFinanceStore((s) => s.preferences.theme);
+  const user = useFinanceStore((s) => s.user);
 
   useEffect(() => {
     const cleanup = initializeAuth();
@@ -50,6 +79,11 @@ export default function App() {
           <Route path="/forgot-password" element={<AuthPage mode="forgot" />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
 
+          {/* Unauthenticated / shows LandingPage; Authenticated / shows Dashboard inside Layout */}
+          <Route path="/" element={<RootGate />}>
+            <Route index element={user ? <DashboardPage /> : null} />
+          </Route>
+
           <Route
             element={
               <ProtectedRoute>
@@ -57,7 +91,6 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route path="/" element={<DashboardPage />} />
             <Route path="/transactions" element={<TransactionsPage />} />
             <Route path="/budgets" element={<BudgetsPage />} />
             <Route path="/goals" element={<GoalsPage />} />
